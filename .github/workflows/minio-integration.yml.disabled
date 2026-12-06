@@ -14,9 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  ####### WORKFLOW DISABLED UNTIL MINIO IMAGES ARE AVAILABLE AGAIN
-  if: false
-  #######
   minio-integration:
     runs-on: ubuntu-24.04
     name: MinIO Integration Tests
