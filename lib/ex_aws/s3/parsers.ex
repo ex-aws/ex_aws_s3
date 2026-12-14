@@ -42,7 +42,7 @@ if Code.ensure_loaded?(SweetXml) do
         xml
         |> SweetXml.xpath(~x"//ListAllMyBucketsResult",
           owner: [
-            ~x"./Owner",
+            ~x"./Owner"o,
             id: ~x"./ID/text()"s
           ],
           buckets: [
@@ -166,7 +166,7 @@ if Code.ensure_loaded?(SweetXml) do
             last_modified: ~x"./LastModified/text()"s,
             size: ~x"./Size/text()"s,
             owner: [
-              ~x"./Owner"e,
+              ~x"./Owner"eo,
               id: ~x"./ID/text()"s
             ]
           ],
@@ -177,7 +177,7 @@ if Code.ensure_loaded?(SweetXml) do
             is_latest: ~x"./IsLatest/text()"s,
             last_modified: ~x"./LastModified/text()"s,
             owner: [
-              ~x"./Owner"e,
+              ~x"./Owner"eo,
               id: ~x"./ID/text()"s
             ]
           ]
