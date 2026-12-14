@@ -59,6 +59,24 @@ defmodule ExAws.S3.ParserTest do
     {:ok, _} = result
   end
 
+  test "#parse_all_my_buckets_result allows a missing Owner" do
+    response = ~S"""
+    <ListAllMyBucketsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+      <Buckets>
+        <Bucket>
+          <Name>example-bucket</Name>
+          <CreationDate>2020-06-21T01:32:47.000Z</CreationDate>
+        </Bucket>
+      </Buckets>
+    </ListAllMyBucketsResult>
+    """
+
+    assert {:ok, %{body: body}} =
+             ExAws.S3.Parsers.parse_all_my_buckets_result({:ok, %{body: response}})
+
+    assert %{owner: nil, buckets: [%{name: "example-bucket"}]} = body
+  end
+
   test "#initiate_multipart_upload parses response" do
     initiate_multipart_upload_response = """
     <InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
@@ -291,6 +309,40 @@ defmodule ExAws.S3.ParserTest do
     assert delete_marker1[:is_latest] == "true"
     assert delete_marker1[:last_modified] == "2009-11-12T17:50:30.000Z"
     assert is_map(delete_marker1[:owner])
+  end
+
+  test "#parse_object_versions allows unowned versions and delete markers" do
+    response = ~S"""
+    <ListVersionsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+      <Name>bucket</Name>
+      <Prefix>my-image.jpg</Prefix>
+      <KeyMarker></KeyMarker>
+      <VersionIdMarker></VersionIdMarker>
+      <MaxKeys>1000</MaxKeys>
+      <IsTruncated>false</IsTruncated>
+      <DeleteMarker>
+        <Key>my-image.jpg</Key>
+        <VersionId>03jpff543dhffds434rfdsFDN943fdsFkdmqnh892</VersionId>
+        <IsLatest>true</IsLatest>
+        <LastModified>2025-02-26T11:55:49.000Z</LastModified>
+      </DeleteMarker>
+      <Version>
+        <Key>my-image.jpg</Key>
+        <VersionId>3/L4kqtJl40Nr8X8gdRQBpUMLUo</VersionId>
+        <IsLatest>false</IsLatest>
+        <LastModified>2025-02-26T11:21:40.000Z</LastModified>
+        <ETag>&quot;fba9dede5f27731c9771645a39863328&quot;</ETag>
+        <Size>60016</Size>
+        <StorageClass>STANDARD</StorageClass>
+      </Version>
+    </ListVersionsResult>
+    """
+
+    assert {:ok, %{body: body}} =
+             ExAws.S3.Parsers.parse_object_versions({:ok, %{body: response}})
+
+    assert [%{key: "my-image.jpg", owner: nil}] = body.versions
+    assert [%{key: "my-image.jpg", owner: nil}] = body.delete_markers
   end
 
   describe "#parse_upload_part_copy" do
