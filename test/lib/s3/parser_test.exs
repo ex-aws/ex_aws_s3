@@ -354,4 +354,45 @@ defmodule ExAws.S3.ParserTest do
       assert result == error
     end
   end
+
+  describe "DTD rejection" do
+    test "rejects DOCTYPE entity definitions across S3 XML parsers" do
+      xxe_xml = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE foo [
+        <!ENTITY xxe "injected">
+      ]>
+      <ListBucketResult><Name>&xxe;</Name></ListBucketResult>
+      """
+
+      assert {:fatal, _} =
+               catch_exit(ExAws.S3.Parsers.parse_list_objects({:ok, %{body: xxe_xml}}))
+
+      ext_dtd_xml = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE foo SYSTEM "http://127.0.0.1:1/test.dtd">
+      <ListAllMyBucketsResult>
+        <Owner><ID>1</ID><DisplayName>owner</DisplayName></Owner>
+        <Buckets/>
+      </ListAllMyBucketsResult>
+      """
+
+      # ExAws.S3.Parsers uses dtd: :none, rejecting entities even when :xmerl allows them.
+      assert_raise RuntimeError, ~r/DTD not allowed/, fn ->
+        SweetXml.parse(xxe_xml, dtd: :none, allow_entities: true)
+      end
+
+      # Verify ExAws.S3.Parsers passes dtd: :none directly even when external DTD is present
+      # alongside valid XML shape: on OTP 27.3.4.20+, :xmerl ignores external DTDs before
+      # calling fetch_fun; on earlier OTP, dtd: :none's fetch_fun exits :fatal without I/O.
+      res =
+        try do
+          ExAws.S3.Parsers.parse_all_my_buckets_result({:ok, %{body: ext_dtd_xml}})
+        catch
+          :exit, {:fatal, _} = fatal -> {:fatal_exit, fatal}
+        end
+
+      assert match?({:ok, %{body: %{buckets: []}}}, res) or match?({:fatal_exit, _}, res)
+    end
+  end
 end

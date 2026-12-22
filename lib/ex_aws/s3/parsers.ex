@@ -2,9 +2,12 @@ if Code.ensure_loaded?(SweetXml) do
   defmodule ExAws.S3.Parsers do
     import SweetXml, only: [sigil_x: 2]
 
+    defp parse_xml(xml), do: SweetXml.parse(xml, dtd: :none)
+
     def parse_list_objects({:ok, resp = %{body: xml}}) do
       parsed_body =
         xml
+        |> parse_xml()
         |> SweetXml.xpath(~x"//ListBucketResult",
           name: ~x"./Name/text()"s,
           is_truncated: ~x"./IsTruncated/text()"s,
@@ -40,6 +43,7 @@ if Code.ensure_loaded?(SweetXml) do
     def parse_all_my_buckets_result({:ok, resp = %{body: xml}}) do
       parsed_body =
         xml
+        |> parse_xml()
         |> SweetXml.xpath(~x"//ListAllMyBucketsResult",
           owner: [
             ~x"./Owner",
@@ -60,6 +64,7 @@ if Code.ensure_loaded?(SweetXml) do
     def parse_initiate_multipart_upload({:ok, resp = %{body: xml}}) do
       parsed_body =
         xml
+        |> parse_xml()
         |> SweetXml.xpath(~x"//InitiateMultipartUploadResult",
           bucket: ~x"./Bucket/text()"s,
           key: ~x"./Key/text()"s,
@@ -74,6 +79,7 @@ if Code.ensure_loaded?(SweetXml) do
     def parse_upload_part_copy({:ok, resp = %{body: xml}}) when is_binary(xml) do
       parsed_body =
         xml
+        |> parse_xml()
         |> SweetXml.xpath(~x"//CopyPartResult",
           last_modified: ~x"./LastModified/text()"s,
           etag: ~x"./ETag/text()"s
@@ -93,6 +99,7 @@ if Code.ensure_loaded?(SweetXml) do
     def parse_complete_multipart_upload({:ok, resp = %{body: xml}}) do
       parsed_body =
         xml
+        |> parse_xml()
         |> SweetXml.xpath(~x"//CompleteMultipartUploadResult",
           location: ~x"./Location/text()"s,
           bucket: ~x"./Bucket/text()"s,
@@ -107,7 +114,9 @@ if Code.ensure_loaded?(SweetXml) do
 
     def parse_list_multipart_uploads({:ok, %{body: xml} = resp}) do
       parsed_body =
-        SweetXml.xpath(xml, ~x"//ListMultipartUploadsResult",
+        xml
+        |> parse_xml()
+        |> SweetXml.xpath(~x"//ListMultipartUploadsResult",
           bucket: ~x"./Bucket/text()"s,
           key_marker: ~x"./KeyMarker/text()"s,
           upload_id_marker: ~x"./UploadIdMarker/text()"s,
@@ -121,7 +130,9 @@ if Code.ensure_loaded?(SweetXml) do
 
     def parse_list_parts({:ok, %{body: xml} = resp}) do
       parsed_body =
-        SweetXml.xpath(xml, ~x"//ListPartsResult",
+        xml
+        |> parse_xml()
+        |> SweetXml.xpath(~x"//ListPartsResult",
           parts: [
             ~x"./Part"l,
             part_number: ~x"./PartNumber/text()"s,
@@ -137,7 +148,9 @@ if Code.ensure_loaded?(SweetXml) do
 
     def parse_object_tagging({:ok, resp = %{body: xml}}) do
       parsed_body =
-        SweetXml.xpath(xml, ~x"//Tagging",
+        xml
+        |> parse_xml()
+        |> SweetXml.xpath(~x"//Tagging",
           tags: [~x"./TagSet/Tag"l, key: ~x"./Key/text()"s, value: ~x"./Value/text()"s]
         )
 
@@ -148,7 +161,9 @@ if Code.ensure_loaded?(SweetXml) do
 
     def parse_object_versions({:ok, resp = %{body: xml}}) do
       parsed_body =
-        SweetXml.xpath(xml, ~x"//ListVersionsResult",
+        xml
+        |> parse_xml()
+        |> SweetXml.xpath(~x"//ListVersionsResult",
           name: ~x"./Name/text()"s,
           prefix: ~x"./Prefix/text()"s,
           max_keys: ~x"./MaxKeys/text()"s,
