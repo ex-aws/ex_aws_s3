@@ -457,6 +457,20 @@ defmodule ExAws.S3.Utils do
     end)
   end
 
+  # S3 can send the 200 status of a copy before it finishes the copy. If the copy fails
+  # after that, the body is an <Error> document. This looks for it without an XML parser,
+  # because `put_object_copy` also works without the optional `sweet_xml`.
+  def parse_put_object_copy({:ok, %{status_code: status, body: body} = resp} = result)
+      when is_binary(body) do
+    if String.contains?(body, "<Error>") do
+      {:error, {:http_error, status, resp}}
+    else
+      result
+    end
+  end
+
+  def parse_put_object_copy(result), do: result
+
   def normalize_param(:version_id), do: "versionId"
 
   def normalize_param(param) when is_atom(param) do
