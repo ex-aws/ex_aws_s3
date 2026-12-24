@@ -38,6 +38,32 @@ defmodule ExAws.S3IntegrationTest do
     assert %{buckets: [%{name: "ex-aws-s3-test-bucket"}]} = body
   end
 
+  test "#put_object_copy returns an error when a 200 response holds one", %{bypass: bypass} do
+    body = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Error>
+      <Code>InternalError</Code>
+      <Message>We encountered an internal error. Please try again.</Message>
+    </Error>
+    """
+
+    Bypass.expect(bypass, &Plug.Conn.send_resp(&1, 200, body))
+
+    assert {:error, {:http_error, 200, %{body: ^body}}} =
+             ExAws.S3.put_object_copy("bucket", "bar", "bucket", "foo")
+             |> ExAws.request(exaws_config_for_bypass(bypass))
+  end
+
+  test "#put_object_copy returns the body of a finished copy", %{bypass: bypass} do
+    body = ~s(<CopyObjectResult><ETag>"abc"</ETag></CopyObjectResult>)
+
+    Bypass.expect(bypass, &Plug.Conn.send_resp(&1, 200, body))
+
+    assert {:ok, %{body: ^body}} =
+             ExAws.S3.put_object_copy("bucket", "bar", "bucket", "foo")
+             |> ExAws.request(exaws_config_for_bypass(bypass))
+  end
+
   test "#delete_multiple_objects sends the delete sub-resource in the query string", %{
     bypass: bypass
   } do

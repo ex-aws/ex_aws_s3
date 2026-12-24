@@ -162,7 +162,8 @@ defmodule ExAws.S3Test do
         "x-amz-tagging-directive" => :REPLACE
       },
       path: "dest-object",
-      http_method: :put
+      http_method: :put,
+      parser: &ExAws.S3.Utils.parse_put_object_copy/1
     }
 
     assert expected ==
@@ -185,7 +186,8 @@ defmodule ExAws.S3Test do
       bucket: "dest-bucket",
       headers: %{"x-amz-copy-source" => "/src-bucket/src-object"},
       path: "dest-object",
-      http_method: :put
+      http_method: :put,
+      parser: &ExAws.S3.Utils.parse_put_object_copy/1
     }
 
     assert expected ==
@@ -197,7 +199,8 @@ defmodule ExAws.S3Test do
       bucket: "dest-bucket",
       headers: %{"x-amz-copy-source" => "/src-bucket/foo/%C3%BC.txt"},
       path: "dest-object",
-      http_method: :put
+      http_method: :put,
+      parser: &ExAws.S3.Utils.parse_put_object_copy/1
     }
 
     assert expected ==
@@ -209,7 +212,8 @@ defmodule ExAws.S3Test do
       bucket: "dest-bucket",
       headers: %{"x-amz-copy-source" => "/src-bucket/foo/hello%2Bfriend.txt"},
       path: "dest-object",
-      http_method: :put
+      http_method: :put,
+      parser: &ExAws.S3.Utils.parse_put_object_copy/1
     }
 
     assert expected ==
@@ -226,7 +230,8 @@ defmodule ExAws.S3Test do
       bucket: "dest-bucket",
       headers: %{"x-amz-copy-source" => "/src-bucket/foo/hello%20friend.txt"},
       path: "dest-object",
-      http_method: :put
+      http_method: :put,
+      parser: &ExAws.S3.Utils.parse_put_object_copy/1
     }
 
     assert expected ==
@@ -243,7 +248,8 @@ defmodule ExAws.S3Test do
       bucket: "dest-bucket",
       headers: %{"x-amz-copy-source" => "/src-bucket/evil%20key%3Fx%3D1%26y%3D2"},
       path: "dest-object",
-      http_method: :put
+      http_method: :put,
+      parser: &ExAws.S3.Utils.parse_put_object_copy/1
     }
 
     assert expected ==
@@ -255,7 +261,8 @@ defmodule ExAws.S3Test do
       bucket: "dest-bucket",
       headers: %{"x-amz-copy-source" => "/src-bucket/a%0D%0Ax-injected%3A%20pwned"},
       path: "dest-object",
-      http_method: :put
+      http_method: :put,
+      parser: &ExAws.S3.Utils.parse_put_object_copy/1
     }
 
     assert expected ==

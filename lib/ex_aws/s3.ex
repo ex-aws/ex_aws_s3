@@ -1785,7 +1785,9 @@ defmodule ExAws.S3 do
       |> Map.merge(destination_encryption)
       |> Map.put("x-amz-copy-source", copy_source_header(src_bucket, src_object))
 
-    request(:put, dest_bucket, dest_object, headers: headers)
+    request(:put, dest_bucket, dest_object, [headers: headers], %{
+      parser: &parse_put_object_copy/1
+    })
   end
 
   # Builds the value of the `x-amz-copy-source` header. The bucket and each
