@@ -72,14 +72,12 @@ if Code.ensure_loaded?(SweetXml) do
     def parse_initiate_multipart_upload(val), do: val
 
     def parse_upload_part_copy({:ok, resp = %{body: xml}}) when is_binary(xml) do
-      parsed_body =
-        xml
-        |> SweetXml.xpath(~x"//CopyPartResult",
-          last_modified: ~x"./LastModified/text()"s,
-          etag: ~x"./ETag/text()"s
-        )
-
-      {:ok, %{resp | body: parsed_body}}
+      xml
+      |> SweetXml.xpath(~x"//CopyPartResult"o,
+        last_modified: ~x"./LastModified/text()"s,
+        etag: ~x"./ETag/text()"s
+      )
+      |> result_or_error(resp)
     end
 
     # In actual usage we've seen an error from a nil body being passed to
@@ -91,19 +89,22 @@ if Code.ensure_loaded?(SweetXml) do
     def parse_upload_part_copy(val), do: val
 
     def parse_complete_multipart_upload({:ok, resp = %{body: xml}}) do
-      parsed_body =
-        xml
-        |> SweetXml.xpath(~x"//CompleteMultipartUploadResult",
-          location: ~x"./Location/text()"s,
-          bucket: ~x"./Bucket/text()"s,
-          key: ~x"./Key/text()"s,
-          etag: ~x"./ETag/text()"s
-        )
-
-      {:ok, %{resp | body: parsed_body}}
+      xml
+      |> SweetXml.xpath(~x"//CompleteMultipartUploadResult"o,
+        location: ~x"./Location/text()"s,
+        bucket: ~x"./Bucket/text()"s,
+        key: ~x"./Key/text()"s,
+        etag: ~x"./ETag/text()"s
+      )
+      |> result_or_error(resp)
     end
 
     def parse_complete_multipart_upload(val), do: val
+
+    # S3 can send the 200 status of these operations before it finishes them. If one
+    # fails after that, the body is an <Error> document instead of the result.
+    defp result_or_error(nil, resp), do: {:error, {:http_error, resp.status_code, resp}}
+    defp result_or_error(parsed_body, resp), do: {:ok, %{resp | body: parsed_body}}
 
     def parse_list_multipart_uploads({:ok, %{body: xml} = resp}) do
       parsed_body =

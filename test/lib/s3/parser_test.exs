@@ -315,6 +315,20 @@ defmodule ExAws.S3.ParserTest do
       assert {:error, %{body: nil}} == result
     end
 
+    test "returns an error when a 200 response holds one" do
+      error_response = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <Error>
+        <Code>InternalError</Code>
+        <Message>We encountered an internal error. Please try again.</Message>
+      </Error>
+      """
+
+      resp = %{status_code: 200, headers: [], body: error_response}
+      result = ExAws.S3.Parsers.parse_upload_part_copy({:ok, resp})
+      assert result == {:error, {:http_error, 200, resp}}
+    end
+
     test "handles errors by passing them through" do
       error = {:error, "error"}
       result = ExAws.S3.Parsers.parse_upload_part_copy(error)
@@ -346,6 +360,20 @@ defmodule ExAws.S3.ParserTest do
                key: "tmp-copy3.mp4",
                etag: "\"17fbc0a106abbb6f381aac6e331f2a19-1\""
              }
+    end
+
+    test "returns an error when a 200 response holds one" do
+      error_response = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <Error>
+        <Code>InternalError</Code>
+        <Message>We encountered an internal error. Please try again.</Message>
+      </Error>
+      """
+
+      resp = %{status_code: 200, headers: [], body: error_response}
+      result = ExAws.S3.Parsers.parse_complete_multipart_upload({:ok, resp})
+      assert result == {:error, {:http_error, 200, resp}}
     end
 
     test "handles errors by passing them through" do
